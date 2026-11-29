@@ -1,22 +1,30 @@
 name: GameVoice
 options:
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "27.0"
 targets:
   GameVoice:
     type: application
     platform: iOS
     sources: [Sources]
+    info:
+      path: Info.plist
+      properties:
+        UIBackgroundModes: [screen-capture, audio]
+        NSCameraUsageDescription: "Камера нужна для чтения субтитров"
+        CFBundleDisplayName: GameVoice Remote
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UILaunchScreen: {}
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ai.montazhka.gamevoice
+        PRODUCT_BUNDLE_IDENTIFIER: ai.montazhka.gamevoice.remote
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: GameVoice
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_KEY_CFBundleDisplayName: GameVoice Remote
         INFOPLIST_KEY_NSCameraUsageDescription: "Камера нужна для чтения субтитров"
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         CODE_SIGNING_ALLOWED: NO

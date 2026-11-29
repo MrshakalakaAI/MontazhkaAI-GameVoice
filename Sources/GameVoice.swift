@@ -4,7 +4,7 @@ import Vision
 import UIKit
 
 @main struct GameVoiceApp: App {
-    var body: some Scene { WindowGroup { Home().preferredColorScheme(.dark) } }
+    var body: some Scene { WindowGroup { RootView().preferredColorScheme(.dark) } }
 }
 
 final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVSpeechSynthesizerDelegate {
@@ -13,7 +13,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     let scan = DispatchQueue(label: "gamevoice.ocr")
     let request = VNRecognizeTextRequest()
     let synth = AVSpeechSynthesizer()
-    let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("ru") }
+    let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("ru") }.sorted { $0.quality.rawValue > $1.quality.rawValue }
     @Published var status = "Подключение камеры"
     @Published var recognized = ""
     @Published var spoken = ""
@@ -115,7 +115,7 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let m = ["джейсон","джейсан","jason"].contains(where: {name.contains($0)})
         let u = AVSpeechUtterance(string: (f || m) && parts.count == 2 ? parts[1] : line)
         u.voice = AVSpeechSynthesisVoice(identifier: f ? female : m ? male : other) ?? AVSpeechSynthesisVoice(language: "ru-RU")
-        u.rate = Float(speed); u.volume = Float(volume)
+        u.rate = Float(speed); u.volume = Float(volume); u.pitchMultiplier = 1.0
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         spoken = line; synth.speak(u)
@@ -150,7 +150,7 @@ struct Home: View {
                 HStack {
                     VStack(alignment: .leading) {
                         Text("GAMEVOICE").font(.title2.bold())
-                        Text("OFFLINE • 0.1").font(.caption.monospaced()).foregroundStyle(.mint)
+                        Text("OFFLINE • 0.2").font(.caption.monospaced()).foregroundStyle(.mint)
                     }
                     Spacer()
                     Button { settings = true } label: { Image(systemName: "slider.horizontal.3").font(.title2) }
