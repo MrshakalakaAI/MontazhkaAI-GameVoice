@@ -1,0 +1,30 @@
+name: Build unsigned GameVoice IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild -project GameVoice.xcodeproj -scheme GameVoice -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/GameVoice" CODE_SIGNING_ALLOWED=NO build
+      - run: |
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          cp -R "$RUNNER_TEMP/GameVoice/Build/Products/Release-iphoneos/GameVoice.app" "$RUNNER_TEMP/package/Payload/"
+          (cd "$RUNNER_TEMP/package" && zip -qr "$GITHUB_WORKSPACE/GameVoice-unsigned.ipa" Payload)
+          test -s GameVoice-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameVoice-unsigned-IPA
+          path: GameVoice-unsigned.ipa
+          retention-days: 3
