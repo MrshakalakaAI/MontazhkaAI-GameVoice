@@ -19,16 +19,21 @@ jobs:
           mkdir -p Vendor
           git clone --depth 1 --branch 0.6.1 https://github.com/onethreeeseven/supertonic.swift.git Vendor/supertonic.swift
           test "$(git -C Vendor/supertonic.swift rev-parse HEAD)" = e26051d312031b0c1238f6114ab4ce899c31a148
-          # Microsoft's original Azure-hosted distribution endpoint; keep upstream SwiftPM SHA-256 unchanged.
+          # Independent iOS static build of ONNX Runtime 1.24.2; verify published SHA-256.
+          ORT_URL=https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.24.2/onnxruntime-ios-static-xcframework-1.24.2.zip
+          curl --fail --location --retry 3 "$ORT_URL" -o "$RUNNER_TEMP/ort.zip"
+          echo "fb84d1c4fcf89511573c74ede6e60b68631d2e30069572dee5617e247b0383cb  $RUNNER_TEMP/ort.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/ort.zip" -d "$RUNNER_TEMP/ort"
+          FRAMEWORK=$(find "$RUNNER_TEMP/ort" -type d -name onnxruntime.xcframework -print -quit)
+          test -d "$FRAMEWORK"
+          cp -R "$FRAMEWORK" Vendor/supertonic.swift/onnxruntime.xcframework
           python3 - <<'PY'
           from pathlib import Path
           p = Path("Vendor/supertonic.swift/Package.swift")
           s = p.read_text()
-          old = "https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.24.2.zip"
-          new = "https://onnxruntimepackages.z14.web.core.windows.net/pod-archive-onnxruntime-c-1.24.2.zip"
+          old = 'url: "https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.24.2.zip",\n            checksum: "f7100a992d2a8135168c8afd831e6a58b465349101982aa58b3e11d36e600b54"'
           assert s.count(old) == 1
-          assert "f7100a992d2a8135168c8afd831e6a58b465349101982aa58b3e11d36e600b54" in s
-          p.write_text(s.replace(old, new))
+          p.write_text(s.replace(old, 'path: "onnxruntime.xcframework"'))
           PY
           xcodegen generate
           xcodebuild -project GameVoice.xcodeproj -scheme GameVoice -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/GameVoice" CODE_SIGNING_ALLOWED=NO build
