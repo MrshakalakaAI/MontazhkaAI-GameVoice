@@ -32,6 +32,8 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
     private var lastKey = ""
     private var lastTime = 0.0
     private var pending: String?
+    private var neuralBusy = false
+    private var speechEpoch = UUID()
     override init() {
         super.init()
         synth.delegate = self
@@ -79,11 +81,11 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         active.toggle()
         let value = active
         scan.async { self.enabled = value }
-        if !value { pending = nil; previous = ""; lastKey = ""; synth.stopSpeaking(at: .immediate) }
+        if !value { pending = nil; previous = ""; lastKey = ""; cancelSpeech() }
     }
     func stop() {
         if active { toggle() }
-        synth.stopSpeaking(at: .immediate)
+        cancelSpeech()
         queue.async { if self.session.isRunning { self.session.stopRunning() } }
     }
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
@@ -106,22 +108,48 @@ final class Engine: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBu
         let now = ProcessInfo.processInfo.systemUptime
         guard lastKey != key || now-lastTime > 12 else { return }
         lastKey = key; lastTime = now
-        if synth.isSpeaking { pending = line } else { speak(line) }
+        if synth.isSpeaking || neuralBusy { pending = line } else { speak(line) }
     }
     func speak(_ line: String) {
         let parts = line.split(separator: ":", maxSplits: 1).map(String.init)
         let name = parts.count == 2 ? parts[0].lowercased() : ""
         let f = ["лусия","люсия","lucia"].contains(where: {name.contains($0)})
         let m = ["джейсон","джейсан","jason"].contains(where: {name.contains($0)})
-        let u = AVSpeechUtterance(string: (f || m) && parts.count == 2 ? parts[1] : line)
-        u.voice = AVSpeechSynthesisVoice(identifier: f ? female : m ? male : other) ?? AVSpeechSynthesisVoice(language: "ru-RU")
+        let text = (f || m) && parts.count == 2 ? parts[1].trimmingCharacters(in: .whitespaces) : line
+        if NeuralSpeech.shared.enabled && NeuralSpeech.shared.ready {
+            if neuralBusy || synth.isSpeaking { pending = line; return }
+            neuralBusy = true
+            let epoch = speechEpoch
+            spoken = line
+            NeuralSpeech.shared.speak(text, role: f ? "female" : m ? "male" : "other", volume: Float(volume)) { [weak self] success in
+                guard let self, self.speechEpoch == epoch else { return }
+                self.neuralBusy = false
+                if success { self.nextSpeech() }
+                else { self.speakSystem(line, text: text, voiceID: f ? self.female : m ? self.male : self.other) }
+            }
+            return
+        }
+        speakSystem(line, text: text, voiceID: f ? female : m ? male : other)
+    }
+    private func cancelSpeech() {
+        speechEpoch = UUID()
+        neuralBusy = false
+        NeuralSpeech.shared.stop()
+        synth.stopSpeaking(at: .immediate)
+    }
+    private func nextSpeech() {
+        if active, let next = pending { pending = nil; speak(next) }
+    }
+    private func speakSystem(_ line: String, text: String, voiceID: String) {
+        let u = AVSpeechUtterance(string: text)
+        u.voice = AVSpeechSynthesisVoice(identifier: voiceID) ?? AVSpeechSynthesisVoice(language: "ru-RU")
         u.rate = Float(speed); u.volume = Float(volume); u.pitchMultiplier = 1.0
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         spoken = line; synth.speak(u)
     }
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        DispatchQueue.main.async { if self.active, let next = self.pending { self.pending = nil; self.speak(next) } }
+        DispatchQueue.main.async { self.nextSpeech() }
     }
 }
 struct Camera: UIViewRepresentable {
@@ -150,7 +178,7 @@ struct Home: View {
                 HStack {
                     VStack(alignment: .leading) {
                         Text("GAMEVOICE").font(.title2.bold())
-                        Text("OFFLINE • 0.2").font(.caption.monospaced()).foregroundStyle(.mint)
+                        Text("OFFLINE • 0.3").font(.caption.monospaced()).foregroundStyle(.mint)
                     }
                     Spacer()
                     Button { settings = true } label: { Image(systemName: "slider.horizontal.3").font(.title2) }
@@ -193,6 +221,7 @@ struct Home: View {
         }.sheet(isPresented: $settings) {
             NavigationStack {
                 Form {
+                    Section("Нейросеть") { NeuralControls() }
                     Section("Русские голоса") {
                         picker("Джейсон", $engine.male)
                         picker("Лусия", $engine.female)
@@ -202,7 +231,7 @@ struct Home: View {
                     Section("Звук") {
                         Text("Скорость"); Slider(value: $engine.speed, in: 0.3...0.65)
                         Text("Громкость"); Slider(value: $engine.volume, in: 0...1)
-                        Button("Проверить голос") { engine.speak("Проверка озвучки.") }
+                        Button("Проверить голос") { engine.speak("Джейсон: Нам нужно убираться отсюда.") }
                     }
                 }.navigationTitle("Настройки").toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { settings = false } } }
             }

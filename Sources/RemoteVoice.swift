@@ -185,6 +185,7 @@ struct RemoteHome: View {
                         }.aspectRatio(16.0/9.0, contentMode: .fit)
                     }
                 }
+                NeuralControls()
                 VoiceControls(engine: remote.speech)
                 Text("Обработано кадров: \(remote.frames)").font(.caption)
                 Text(remote.recognized.isEmpty ? "Ожидание субтитров…" : remote.recognized).font(.subheadline)
@@ -204,8 +205,8 @@ struct VoiceControls: View {
                 voice("Остальные", $engine.other)
                 Text("Скорость"); Slider(value: $engine.speed, in: 0.3...0.65)
                 Text("Громкость"); Slider(value: $engine.volume, in: 0...1)
-                Button("Проверить голос") { engine.speak("Привет. Проверяем русскую озвучку.") }
-                Text("Улучшенные голоса нужно загрузить в настройках iOS. Это пока системный синтез, не отдельная нейросеть.").font(.caption)
+                Button("Проверить голос") { engine.speak("Лусия: Привет. Нам пора уходить.") }
+                Text("Улучшенные голоса нужно загрузить в настройках iOS. Системные голоса используются как запасной вариант.").font(.caption)
             }
         }
     }

@@ -2,29 +2,36 @@ name: GameVoice
 options:
   deploymentTarget:
     iOS: "27.0"
+packages:
+  Supertonic:
+    url: https://github.com/onethreeeseven/supertonic.swift.git
+    exactVersion: 0.6.1
 targets:
   GameVoice:
     type: application
     platform: iOS
     sources: [Sources]
+    dependencies:
+      - package: Supertonic
+        product: Supertonic
     info:
       path: Info.plist
       properties:
         UIBackgroundModes: [screen-capture, audio]
         NSCameraUsageDescription: "Камера нужна для чтения субтитров"
-        CFBundleDisplayName: GameVoice Remote
+        CFBundleDisplayName: GameVoice Neural
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UILaunchScreen: {}
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: ai.montazhka.gamevoice.remote
+        PRODUCT_BUNDLE_IDENTIFIER: ai.montazhka.gamevoice.neural
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
-        INFOPLIST_KEY_CFBundleDisplayName: GameVoice Remote
+        INFOPLIST_KEY_CFBundleDisplayName: GameVoice Neural
         INFOPLIST_KEY_NSCameraUsageDescription: "Камера нужна для чтения субтитров"
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "3"
         CODE_SIGNING_ALLOWED: NO

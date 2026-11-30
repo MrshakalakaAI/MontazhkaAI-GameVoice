@@ -2,13 +2,13 @@ name: Build unsigned GameVoice IPA
 on:
   workflow_dispatch:
   push:
-    branches: [remote-play]
+    branches: [neural-voice]
 permissions:
   contents: read
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,10 +21,10 @@ jobs:
       - run: |
           mkdir -p "$RUNNER_TEMP/package/Payload"
           cp -R "$RUNNER_TEMP/GameVoice/Build/Products/Release-iphoneos/GameVoice.app" "$RUNNER_TEMP/package/Payload/"
-          (cd "$RUNNER_TEMP/package" && zip -qr "$GITHUB_WORKSPACE/GameVoice-Remote-unsigned.ipa" Payload)
-          test -s GameVoice-Remote-unsigned.ipa
+          (cd "$RUNNER_TEMP/package" && zip -qr "$GITHUB_WORKSPACE/GameVoice-Neural-unsigned.ipa" Payload)
+          test -s GameVoice-Neural-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: GameVoice-Remote-unsigned-IPA
-          path: GameVoice-Remote-unsigned.ipa
+          name: GameVoice-Neural-unsigned-IPA
+          path: GameVoice-Neural-unsigned.ipa
           retention-days: 7
