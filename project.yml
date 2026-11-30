@@ -4,8 +4,7 @@ options:
     iOS: "27.0"
 packages:
   Supertonic:
-    url: https://github.com/onethreeeseven/supertonic.swift.git
-    exactVersion: 0.6.1
+    path: Vendor/supertonic.swift
 targets:
   GameVoice:
     type: application

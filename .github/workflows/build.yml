@@ -16,6 +16,20 @@ jobs:
       - run: |
           xcodebuild -version
           command -v xcodegen || brew install xcodegen
+          mkdir -p Vendor
+          git clone --depth 1 --branch 0.6.1 https://github.com/onethreeeseven/supertonic.swift.git Vendor/supertonic.swift
+          test "$(git -C Vendor/supertonic.swift rev-parse HEAD)" = e26051d312031b0c1238f6114ab4ce899c31a148
+          # Microsoft's original Azure-hosted distribution endpoint; keep upstream SwiftPM SHA-256 unchanged.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Vendor/supertonic.swift/Package.swift")
+          s = p.read_text()
+          old = "https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.24.2.zip"
+          new = "https://onnxruntimepackages.z14.web.core.windows.net/pod-archive-onnxruntime-c-1.24.2.zip"
+          assert s.count(old) == 1
+          assert "f7100a992d2a8135168c8afd831e6a58b465349101982aa58b3e11d36e600b54" in s
+          p.write_text(s.replace(old, new))
+          PY
           xcodegen generate
           xcodebuild -project GameVoice.xcodeproj -scheme GameVoice -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/GameVoice" CODE_SIGNING_ALLOWED=NO build
       - run: |

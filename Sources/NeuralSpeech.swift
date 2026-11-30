@@ -79,7 +79,7 @@ final class NeuralSpeech: ObservableObject {
         case "F5": voice = .female5
         default: voice = .female1
         }
-        let options = SynthesisOptions(quality: quality == "Качество" ? .balanced : .fast, speed: speed)
+        let options = SynthesisOptions(quality: quality == "Качество" ? .balanced : .fast, speed: Float(speed))
         playbackTask = Task { @MainActor [weak self] in
             guard let self else { return }
             var file: URL?
