@@ -93,8 +93,7 @@ final class RemoteEngine: NSObject, ObservableObject, SCContentSharingPickerObse
         guard wanted, ticket == generation else { return }
         do {
             let config = SCStreamConfiguration()
-            config.minimumFrameInterval = CMTime(value: 1, timescale: 4)
-            config.queueDepth = 3
+
             let newStream = SCStream(filter: filter, configuration: config, delegate: self)
             try newStream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
             stream = newStream
